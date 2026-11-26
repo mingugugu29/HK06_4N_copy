@@ -224,6 +224,18 @@ dialog{border:0;border-radius:28px;box-shadow:0 4px 10px rgba(18,0,115,.22);font
 dialog button{min-height:52px;border:2px solid var(--color-border-button);border-radius:32px;background:var(--color-surface);color:var(--color-text-button);box-shadow:var(--shadow-button);font:700 18px var(--font-base)}
 #guidance-retry{border:2px solid var(--color-border-button);border-radius:32px;box-shadow:var(--shadow-button)}
 #speech-issue:not(:empty){background:var(--color-listening);border-radius:22px}
+.gy-head:has(#speech-issue:not(:empty)) .gy-question,.gy-head:has(#guidance-retry:not([hidden])) .gy-question{min-height:0;padding:12px 0 6px}
+.gy-visual:has(.gy-car-card){flex:0 1 auto;flex-direction:column;align-items:stretch;min-height:0}
+.gy-car-card{flex:0 1 auto;min-height:0}
+.gy-car-photo{flex:0 1 170px;height:auto!important;min-height:96px;container-type:size}
+@container (max-height:150px){.gy-taxi-big{transform:scale(.72)}}
+@container (max-height:118px){.gy-taxi-big{transform:scale(.55)}}
+.gy-map-tools{position:relative;box-sizing:border-box;min-height:82px;padding-right:84px}
+.gy-map-tools .gy-avatar-mini{top:0;right:0}
+.gy-on-map .gy-visual{min-height:0!important}
+.gy-head #speech-issue:not(:empty),.form #speech-issue:not(:empty){position:static;transform:none;z-index:auto;width:auto;max-width:100%;box-sizing:border-box;margin:6px 0 0;padding:6px 12px;border-radius:14px;background:var(--color-text-button);color:#fff;font-size:16px;line-height:1.35;text-align:center;flex:none}
+.gy-head #guidance-retry,.form #guidance-retry{position:static;transform:none;z-index:auto;flex:none;margin:6px 0 0;min-height:44px;padding:0 18px;border:2px solid var(--color-border-button);border-radius:32px;background:var(--color-surface);color:var(--color-text-button);box-shadow:var(--shadow-button);font:700 17px var(--font-base)}
+.form #naver-map:not([hidden]){display:block;width:100%;height:260px!important;object-fit:cover;border-radius:14px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap">
@@ -443,6 +455,15 @@ AI 도우미예요"</div><div style="height:92px;flex-shrink:0;border-radius:20p
 (AI 도우미 표시)</div><button style="height:56px;flex-shrink:0;box-sizing:border-box;border:2px solid #222;border-radius:14px;font-family:inherit;font-weight:700;font-size:17px;line-height:1.25;white-space:pre-line;background:#fff;color:#222">▶ 재생하기</button><div style="flex:1"></div><div style="font-size:15px;font-weight:400;color:#333;line-height:1.35;text-align:left;white-space:pre-line">설정은 이 폰에만 저장돼요. 이 폰을 어르신께 드리거나 곁에를 설치해 주세요.</div><button style="height:56px;flex-shrink:0;box-sizing:border-box;border:2px solid #222;border-radius:14px;font-family:inherit;font-weight:700;font-size:17px;line-height:1.25;white-space:pre-line;background:#222;color:#fff">설정 완료</button></div></template>
 <script>
 const app=document.querySelector('main'), templates=new Map([...document.querySelectorAll('template')].map(t=>[t.id,t]));
+/* 안내 말풍선·음성 다시 듣기 버튼은 화면 위에 떠서 버튼을 가리지 않도록 질문 카드(또는 폼 맨 위) 안에 둔다. */
+const noticeNodes=['#speech-issue','#guidance-retry'].map(selector=>document.querySelector(selector)).filter(Boolean);
+function dockNotices(){
+ const head=app.querySelector('.gy-head'),root=app.firstElementChild;
+ if(head)head.append(...noticeNodes);
+ else if(root?.classList.contains('form'))root.prepend(...noticeNodes);
+ else app.before(...noticeNodes);
+}
+new MutationObserver(dockNotices).observe(app,{childList:true});
 const clean=s=>s.trim().replace(/\s+/g,' ');
 const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
@@ -794,7 +815,7 @@ function setupCallImport(){
 }
 Promise.resolve().then(()=>callStorage('readonly')).then(file=>{if(!callRevision&&file){setCall(file);paintCall()}}).catch(()=>{});
 function showSpeechIssue(message){
- const issue=document.querySelector('#speech-issue');issue.textContent=message;
+ const issue=noticeNodes[0];issue.textContent=message;
  clearTimeout(issue.timeout);
  issue.timeout=setTimeout(()=>issue.textContent='',5500);
 }
@@ -1552,8 +1573,8 @@ function renderFlow(){
   const panel=flowMap();
   const backdrop=flowElement('div','','gy-map-backdrop');
   backdrop.append(panel);screen.append(backdrop);
+  panel.tools.append(flowAvatar('gy-avatar gy-avatar-mini'));
   body.append(panel.tools);
-  visual.append(flowAvatar('gy-avatar gy-avatar-mini'));
  }else if(model.car){
   const card=flowElement('section','','gy-car-card');
   card.setAttribute('aria-label','예시 차량 정보');
